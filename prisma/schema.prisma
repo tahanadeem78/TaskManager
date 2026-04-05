@@ -1,0 +1,30 @@
+// Prisma schema file
+// This file defines the database models and how Prisma connects to the database
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  // This tells Prisma to generate the client in the src/generated folder
+}
+
+datasource db {
+  provider = "postgresql"
+  // This tells Prisma we are using PostgreSQL as our database
+}
+
+
+// Task model represents a task in the database
+model Task {
+  id          Int      @id @default(autoincrement())  // Primary key
+  title       String                                // Task title
+  description String                                // Task description
+  status      String   @default("todo")              // Task status (default is todo)
+  dueDate     DateTime?                             // Optional due date
+  createdAt   DateTime @default(now())              // Automatically set when task is created
+  updatedAt   DateTime @updatedAt                   // Automatically updated when task changes
+}
+
+
+//The Task model represents a task stored in the PostgreSQL database.
+//Each task has an auto-incremented ID, title, description, status, optional due date, and timestamps for
+//when the task was created and last updated. Prisma automatically manages the createdAt and updatedAt fields.
