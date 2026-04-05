@@ -7,9 +7,17 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# Node modules
+node_modules/
+client/node_modules/
+
+# Build folders
+dist/
+client/dist/
+dist-ssr/
+
+# Environment variables
+.env
 *.local
 
 # Editor directories and files
