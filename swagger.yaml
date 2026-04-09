@@ -1,0 +1,115 @@
+openapi: 3.0.3
+info:
+  title: Task Manager API
+  description: API for managing users and tasks
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3000
+
+tags:
+  - name: Tasks
+  - name: Users
+
+paths:
+
+  /api/tasks:
+    get:
+      tags: [Tasks]
+      summary: Get all tasks
+      responses:
+        "200":
+          description: List of tasks
+
+    post:
+      tags: [Tasks]
+      summary: Create a task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example:
+              title: "Do assignment"
+      responses:
+        "201":
+          description: Task created
+
+  /api/tasks/{id}:
+    get:
+      tags: [Tasks]
+      summary: Get task by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Task found
+        "404":
+          description: Task not found
+
+    patch:
+      tags: [Tasks]
+      summary: Update task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Task updated
+
+    delete:
+      tags: [Tasks]
+      summary: Delete task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Task deleted
+
+  /api/users:
+    get:
+      tags: [Users]
+      summary: Get all users
+      responses:
+        "200":
+          description: List of users
+
+    post:
+      tags: [Users]
+      summary: Create user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            example:
+              name: "Taha"
+              email: "taha@email.com"
+      responses:
+        "201":
+          description: User created
+
+  /api/users/{id}:
+    get:
+      tags: [Users]
+      summary: Get user by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User found
+        "404":
+          description: User not found

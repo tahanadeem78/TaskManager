@@ -1,133 +1,138 @@
 import { useEffect, useState } from "react";
+import TaskForm from "./components/TaskForm";
+import TaskList from "./components/TaskList";
+import { getTasks, createTask, updateTask, deleteTask } from "./services/api";
 
-// Task interface describes the structure of a task object
 interface Task {
   id: number;
   title: string;
-  description: string;
-  status: string;
-  dueDate?: string;
-  createdAt: string;
-  updatedAt: string;
 }
 
 function App() {
-  // State to store all tasks
   const [tasks, setTasks] = useState<Task[]>([]);
-
-  // State for the task title input
-  const [title, setTitle] = useState("");
-
-  // State to track if we are editing a task
   const [editingId, setEditingId] = useState<number | null>(null);
 
-  // Fetch all tasks from the backend API
+  // Loading state
+  const [loading, setLoading] = useState(false);
+
+  // Success message
+  const [message, setMessage] = useState("");
+
+  // Error message
+  const [error, setError] = useState("");
+
+  // Load tasks from backend
   const fetchTasks = async () => {
-    const res = await fetch("/api/tasks");
-    const data = await res.json();
-    setTasks(data);
+    try {
+      setLoading(true);
+      setError("");
+
+      // Artificial delay so loading message is visible
+      await new Promise((resolve) => setTimeout(resolve, 800));
+
+      const data = await getTasks();
+      setTasks(data);
+    } catch (err) {
+      setError("Failed to load tasks.");
+    } finally {
+      setLoading(false);
+    }
   };
-
-  // Add a new task or update an existing task
-  const saveTask = async () => {
-    if (!title) return;
-
-    // If editingId exists, update the task
-    if (editingId) {
-      await fetch(`/api/tasks/${editingId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title }),
-      });
-      setEditingId(null);
-    } else {
-      // Otherwise create a new task
-      await fetch("/api/tasks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title }),
-      });
+  // Add or update task
+  const saveTask = async (title: string) => {
+    if (!title) {
+      setError("Task title cannot be empty.");
+      return;
     }
 
-    // Clear input and refresh task list
-    setTitle("");
-    fetchTasks();
+    try {
+      setError("");
+      setMessage("");
+
+      if (editingId) {
+        await updateTask(editingId, title);
+        setEditingId(null);
+        setMessage("Task updated successfully.");
+      } else {
+        await createTask(title);
+        setMessage("Task added successfully.");
+      }
+
+      await fetchTasks();
+
+      // Clear success message after 2 seconds
+      setTimeout(() => {
+        setMessage("");
+      }, 2000);
+    } catch (err) {
+      setError("Something went wrong while saving the task.");
+    }
   };
 
-  // Delete a task
-  const deleteTask = async (id: number) => {
-    await fetch(`/api/tasks/${id}`, {
-      method: "DELETE",
-    });
-    fetchTasks();
+  // Delete task
+  const removeTask = async (id: number) => {
+    try {
+      setError("");
+      setMessage("");
+
+      await deleteTask(id);
+      setMessage("Task deleted successfully.");
+
+      await fetchTasks();
+
+      setTimeout(() => {
+        setMessage("");
+      }, 2000);
+    } catch (err) {
+      setError("Something went wrong while deleting the task.");
+    }
   };
 
-  // When Edit button is clicked, load task title into input
+  // Select task for editing
   const editTask = (task: Task) => {
-    setTitle(task.title);
     setEditingId(task.id);
+    setMessage("Editing task...");
+    setError("");
+
+    setTimeout(() => {
+      setMessage("");
+    }, 2000);
   };
 
-  // Load tasks when the page first loads
   useEffect(() => {
     fetchTasks();
   }, []);
 
   return (
-      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-        <div className="bg-white p-6 rounded-xl shadow-md w-full max-w-md">
-
-          {/* Page Title */}
-          <h1 className="text-3xl font-bold text-black mb-6 text-center">
+      <div className="min-h-screen bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
+        <div className="bg-white p-8 rounded-2xl shadow-lg w-full max-w-md">
+          <h1 className="text-3xl font-bold text-gray-800 mb-6 text-center">
             Task Manager
           </h1>
 
-          {/* Input and Add/Update Button */}
-          <div className="flex gap-2 mb-4">
-            <input
-                className="flex-1 border border-gray-300 p-2 rounded text-black"
-                placeholder="Enter task"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-            />
+          {/* Loading message */}
+          {loading && (
+              <p className="text-blue-600 text-sm mb-3 text-center">
+                Loading tasks...
+              </p>
+          )}
 
-            <button
-                onClick={saveTask}
-                className="bg-blue-600 text-white px-4 py-2 rounded"
-            >
-              {editingId ? "Update" : "Add"}
-            </button>
-          </div>
+          {/* Success message */}
+          {message && (
+              <p className="text-green-600 text-sm mb-3 text-center">
+                {message}
+              </p>
+          )}
 
-          {/* Task List */}
-          <ul className="space-y-2">
-            {tasks.map((task) => (
-                <li
-                    key={task.id}
-                    className="flex justify-between items-center bg-gray-100 p-2 rounded"
-                >
-                  <span className="text-gray-800">{task.title}</span>
+          {/* Error message */}
+          {error && (
+              <p className="text-red-600 text-sm mb-3 text-center">
+                {error}
+              </p>
+          )}
 
-                  {/* Edit and Delete buttons */}
-                  <div className="flex gap-2">
-                    <button
-                        onClick={() => editTask(task)}
-                        className="bg-yellow-500 text-white px-2 py-1 rounded"
-                    >
-                      Edit
-                    </button>
-
-                    <button
-                        onClick={() => deleteTask(task.id)}
-                        className="bg-red-500 text-white px-2 py-1 rounded"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </li>
-            ))}
-          </ul>
-
+          <TaskForm onSave={saveTask} editingId={editingId} tasks={tasks} />
+          <TaskList tasks={tasks} onDelete={removeTask} onEdit={editTask} />
         </div>
       </div>
   );

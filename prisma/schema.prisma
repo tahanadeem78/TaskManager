@@ -13,6 +13,15 @@ datasource db {
 }
 
 
+// A user can own many tasks
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  tasks     Task[]
+  createdAt DateTime @default(now())
+}
+
 // Task model represents a task in the database
 model Task {
   id          Int      @id @default(autoincrement())  // Primary key
@@ -21,8 +30,12 @@ model Task {
   status      String   @default("todo")              // Task status (default is todo)
   dueDate     DateTime?                             // Optional due date
   createdAt   DateTime @default(now())              // Automatically set when task is created
-  updatedAt   DateTime @updatedAt                   // Automatically updated when task changes
-}
+  updatedAt   DateTime @updatedAt
+
+  userId      Int?
+  user        User?    @relation(fields: [userId], references: [id])
+}// Automatically updated when task changes
+
 
 
 //The Task model represents a task stored in the PostgreSQL database.
