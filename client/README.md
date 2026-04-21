@@ -16,14 +16,14 @@ This application follows a typical full-stack architecture:
 
 ## Technologies Used
 
-This project was built using the following technologies:
-
 Backend:
 - Node.js
 - Express.js
 - Prisma ORM
 - PostgreSQL
 - TypeScript
+- JWT (authentication)
+- bcrypt (password hashing)
 
 Frontend:
 - React
@@ -48,13 +48,40 @@ The Task Manager application allows users to:
 - Delete a task
 - Store tasks in a PostgreSQL database
 - View tasks through a React frontend interface
+- Search and filter tasks
+- Set task status (todo / completed)
 - Use a styled interface built with Tailwind CSS
+- Access protected routes using JWT authentication
 
 This means the application fully supports **CRUD operations**:
 - Create
 - Read
 - Update
 - Delete
+
+---
+
+## Authentication (Important)
+
+This application uses **JSON Web Token (JWT) authentication**.
+
+- Users log in using an email and password
+- Passwords are securely hashed using bcrypt
+- A JWT token is generated after successful login
+- This token is required to access protected routes (create, update, delete)
+
+### Token Handling
+
+For simplicity, the frontend does not include a full login UI. Instead:
+
+1. A token is generated using Postman via the login endpoint
+2. The token is stored in the browser using localStorage:
+   localStorage.setItem("token", "your_token_here")
+3. The frontend reads this token dynamically and includes it in API requests
+
+This approach avoids hardcoding the token in the source code and makes the authentication process more realistic.
+
+Note: The token expires after 24 hours and must be refreshed.
 
 ---
 
@@ -68,7 +95,16 @@ Prisma ORM is used to:
 - Run migrations
 - Query the database from the backend
 
-The main database model used in this project is the **Task** model, which contains:
+The main database models include:
+
+User:
+- id
+- email
+- password
+- name
+- createdAt
+
+Task:
 - id
 - title
 - description
@@ -76,19 +112,22 @@ The main database model used in this project is the **Task** model, which contai
 - dueDate
 - createdAt
 - updatedAt
+- userId (linked to User)
+
+This demonstrates a one-to-many relationship where one user can have multiple tasks.
 
 ---
 
 ## API Endpoints
 
-The backend API provides the following REST endpoints:
-
 | Method | Endpoint | Description |
 |-------|----------|-------------|
+| POST | /api/auth/register | Register new user |
+| POST | /api/auth/login | Login and receive JWT |
 | GET | /api/tasks | Get all tasks |
-| POST | /api/tasks | Create a new task |
-| PATCH | /api/tasks/:id | Update a task |
-| DELETE | /api/tasks/:id | Delete a task |
+| POST | /api/tasks | Create a new task (protected) |
+| PATCH | /api/tasks/:id | Update a task (protected) |
+| DELETE | /api/tasks/:id | Delete a task (protected) |
 
 These endpoints were tested using Postman before connecting the frontend.
 
@@ -96,16 +135,12 @@ These endpoints were tested using Postman before connecting the frontend.
 
 ## How to Run the Project
 
-Follow these steps to run the application on your machine.
-
 ### 1. Install Dependencies
 
-In the root project folder:
+In the root folder:
+npm install
 
-npm install 
-
-Then go to the client folder:
-
+Then install frontend dependencies:
 cd client
 npm install
 
@@ -118,123 +153,101 @@ Make sure PostgreSQL is installed and running.
 Create a database called:
 taskmanager
 
-
-Make sure your `.env` file contains:
-
+Create a `.env` file in the root folder:
 DATABASE_URL="postgresql://postgres:password@localhost:5432/taskmanager"
+PORT=3000
 
-then run :
+Run migrations:
 npx prisma migrate dev
-
-
-This will create the database tables.
 
 ---
 
 ### 3. Run Backend Server
 
-In the root folder:
-
 npm run dev
 
-The backend server will run on:
+Backend runs on:
 http://localhost:3000
-
-
-You can test the API by visiting:
-http://localhost:3000/api/tasks
-
 
 ---
 
-### 4. Run Frontend React App
+### 4. Run Frontend
 
-Open a new terminal and run:
+Open a new terminal:
 cd client
 npm run dev
 
-
-The React frontend will run on:
+Frontend runs on:
 http://localhost:5173
 
+---
 
+### 5. Setup Authentication Token
+
+After logging in via Postman, copy the token and store it in browser:
+
+localStorage.setItem("token", "your_token_here")
+
+This allows the frontend to access protected routes.
 
 ---
 
 ## How the Application Works
 
-1. The user opens the React frontend.
-2. The frontend requests tasks from the backend API.
-3. The backend retrieves tasks from PostgreSQL using Prisma.
-4. Tasks are displayed on the webpage.
-5. The user can add, edit, or delete tasks.
-6. The frontend sends requests to the API.
-7. The API updates the database.
-8. The frontend refreshes and displays updated data.
-
-This shows a complete full-stack workflow from frontend → backend → database.
+1. The user opens the React frontend
+2. The frontend requests tasks from the backend API
+3. The backend retrieves tasks from PostgreSQL using Prisma
+4. Tasks are displayed on the webpage
+5. The user can add, edit, or delete tasks
+6. Protected actions require a valid JWT token
+7. The API updates the database
+8. The frontend refreshes and displays updated data
 
 ---
 
-### Project Structure
-
-The project is organised into two main parts: the backend API and the frontend React application.
+## Project Structure
 
 TaskManager/
 │
 ├── client/
-│ ├── public/
 │ ├── src/
+│ │ ├── components/
 │ │ ├── App.tsx
-│ │ ├── main.tsx
-│ │ ├── index.css
-│ │ ├── App.css
-│ │ └── assets/
-│ ├── index.html
-│ ├── vite.config.ts
-│ ├── package.json
-│ └── tsconfig files
+│ │ └── services/
 │
 ├── prisma/
+│ ├── schema.prisma
+│ └── migrations/
 │
 ├── src/
+│ ├── routes/
+│ ├── controllers/
+│ ├── middleware/
 │ ├── server.ts
-│ ├── lib/
-│ │ └── prisma.ts
-│ └── generated/
+│ └── lib/
 │
-├── .env
-├── prisma.config.ts
 ├── package.json
 ├── tsconfig.json
 └── README.md
 
-### Explanation
-
-The project is divided into two main parts: the backend and the frontend.
-
-The backend is located in the `src` folder and handles API requests, database communication using Prisma ORM, and CRUD operations.
-
-The frontend is located in the `client` folder and is built using React and TypeScript. It provides the user interface where users can create, update, and delete tasks.
-
-The `prisma` folder contains the database schema and migrations, and the `.env` file stores the PostgreSQL database connection string.
 ---
 
 ## Conclusion
 
-This project demonstrates the development of a full-stack web application using modern web technologies. It includes a RESTful API, database integration, and a frontend user interface. The application successfully performs CRUD operations and stores data permanently in a PostgreSQL database.
+This project demonstrates the development of a full-stack web application using modern technologies. It includes a RESTful API, database integration, and a React frontend.
 
-The project also demonstrates understanding of:
+The project demonstrates understanding of:
 - REST API design
-- Database modelling
-- ORM usage (Prisma)
-- React components and state management
-- Full-stack application architecture
+- Database relationships
+- Prisma ORM
+- React component structure
+- Authentication and security (JWT, bcrypt)
+- Separation of concerns
 
 ---
 
 ## Author
 
-Student Name: TAHA NADEEM MEHAR
+Student Name: TAHA NADEEM MEHAR  
 Module: Web Design and Programming  
 Project: Task Manager Application

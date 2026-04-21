@@ -1,43 +1,40 @@
 // Prisma schema file
-// This file defines the database models and how Prisma connects to the database
+// This file defines the database structure and how the app connects to PostgreSQL
 
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
-  // This tells Prisma to generate the client in the src/generated folder
+  // Prisma client will be generated in the src/generated folder for use in the backend
 }
 
 datasource db {
   provider = "postgresql"
-  // This tells Prisma we are using PostgreSQL as our database
+  // Specifies that PostgreSQL is used as the database
 }
 
 
-// A user can own many tasks
+// User model (one user can have multiple tasks)
 model User {
-  id        Int      @id @default(autoincrement())
-  name      String
+  id        Int      @id @default(autoincrement()) // Unique user ID (auto-incremented)
+  name      String                                // User's name
   email     String   @unique
-  tasks     Task[]
-  createdAt DateTime @default(now())
+  password  String// Email must be unique
+  tasks     Task[]                                // One-to-many relationship with Task
+  createdAt DateTime @default(now())              // Timestamp when user is created
 }
 
-// Task model represents a task in the database
+
+// Task model represents a task in the system
 model Task {
-  id          Int      @id @default(autoincrement())  // Primary key
-  title       String                                // Task title
-  description String                                // Task description
-  status      String   @default("todo")              // Task status (default is todo)
-  dueDate     DateTime?                             // Optional due date
-  createdAt   DateTime @default(now())              // Automatically set when task is created
-  updatedAt   DateTime @updatedAt
+  id          Int      @id @default(autoincrement()) // Unique task ID
+  title       String                                 // Title of the task
+  description String                                 // Description of the task
+  status      String   @default("todo")               // Task status (default is "todo")
+  dueDate     DateTime?                              // Optional due date
+  createdAt   DateTime @default(now())               // Automatically set on creation
+  updatedAt   DateTime @updatedAt                   // Automatically updated on changes
 
-  userId      Int?
+  userId      Int?                                   // Foreign key (optional)
   user        User?    @relation(fields: [userId], references: [id])
-}// Automatically updated when task changes
-
-
-
-//The Task model represents a task stored in the PostgreSQL database.
-//Each task has an auto-incremented ID, title, description, status, optional due date, and timestamps for
-//when the task was created and last updated. Prisma automatically manages the createdAt and updatedAt fields.
+  // Defines relationship: each task can belong to a user
+}
